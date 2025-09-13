@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+</head>
+<body>
+    
+    <div id="root"></div>
+    <script type="text/babel">
+        const symbol_X = 'X';
+        const symbol_O = 'O'
+
+
+    function calculateWinner(cells) {
+        const lines = [
+            [0, 1, 2], // верхний ряд
+            [3, 4, 5], // середина
+            [6, 7, 8], // нижний ряд
+            [0, 3, 6], // левая колонка
+            [1, 4, 7], // середина колонка
+            [2, 5, 8], // правая колонка
+            [0, 4, 8], // диагональ \
+            [2, 4, 6], // диагональ /
+        ];
+        for(let i = 0; i < lines.length; i++){
+            const [a, b, c] = lines[i];
+            if(cells[a] && cells[a] === cells[b] && cells[a] === cells[c]) {
+                return [a, b, c];
+            }
+        }
+    }
+
+        function App(){
+            /* const [state , setState] = React.useState(symbol_O)  Хук состояния в state мы записывваем исходные данные а useState мы записываем изменения символов и т д */
+            const [cells, setCells] = React.useState([null, null, null, null, null, null, null, null, null]); /* Инициализация массива жлементтов и функция для из измнения */
+            const [currentStep, setCurrentStep] = React.useState(symbol_O); /* Запись и изменения элемента показа чей ход */
+            const [winnerSequence, setWinnerSequence] = React.useState()
+            const [retryGame, setRetryGame] = React.useState();
+
+
+            const getSymbolClassName = (symbol) => {
+                /* функция для изменения класса для отображения символа */
+                if(symbol === symbol_X) return "symbol__x";
+                if(symbol === symbol_O) return "symbol__o";
+                return '';
+            }
+
+            const handelCellClick = (index) => {
+                /*  С помощью этой функции мы делаем отслеживание клика по каждой кнопке */
+                if(cells[index] != null || winnerSequence) return;
+                const cellsCopy = cells.slice();  /* Создаем копию массива для того что бы сделать изменения в массиве при клике */
+                cellsCopy[index] = currentStep /* Записываем изменение в массив при клике */
+                const winner = calculateWinner(cellsCopy) /* инициализируем функцию просчета победы */
+
+                setCells(cellsCopy) /* Эти измменения выполняются */
+                setCurrentStep(currentStep === symbol_O ? symbol_X : symbol_O) /* Отображение символа при клике на кнопку */
+                if(winner){
+                    setWinnerSequence(winner)
+                } /* изменяем состояние */
+            }
+            const renderSymbol = (symbol) => <span className={`symbol ${getSymbolClassName(symbol)}`}>{symbol}</span> 
+            const winnerSymbol = winnerSequence ? cells[winnerSequence[0]] : undefined /* Если победитель не нулл и не ничего то мы возвращаем первый элемент с массива победителя */
+            const notWinnerSymbol = !winnerSequence ? ' Ничья' : '';
+            const retryGameBrn = () => {
+                setCells([null, null, null, null, null, null, null, null, null]); // очищаем поле
+                setWinnerSequence(undefined); // сбрасываем победителя
+                setCurrentStep(symbol_O); // начинаем заново
+            };
+            return (    
+                <div className="game">
+                    <div className="game-info">
+                        {winnerSequence ?  'Победитель: ' : 'Ход: '}
+                        {renderSymbol(winnerSequence ? winnerSymbol : currentStep)}
+                    </div>
+                    <div className="game-field">
+                        {
+                            cells.map((symbol, index) => {
+                                /*
+                                Считываем данные из массива и отрисовываем их на странице 
+                                и дальше отрисоввываем либо нулл либо символ который мы поставили
+                                */
+                                const isWinner = winnerSequence && winnerSequence.includes(index);
+                                return  <button 
+                                key={index}
+                                className={`cell ${isWinner ? 'cell__win' : ''}`} /* Проверяем если собраллась нужнаяя комбинация то ммы добавляем класс победителя = */
+                                onClick={() => handelCellClick(index)}
+                                
+                                > {symbol ? renderSymbol(symbol) : null}</button> 
+                            })  
+                        }
+                    </div>
+                    <button 
+                        className="game-retry__button"
+                        onClick={retryGameBrn}
+                    >
+                        Retry
+                    </button>
+                </div>
+            )
+        }
+        const root = ReactDOM.createRoot(document.getElementById('root'))
+        root.render(<App/>)
+    </script>
+</body>
+</html>
